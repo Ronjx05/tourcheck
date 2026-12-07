@@ -56,8 +56,8 @@ Any other date means "no bulletin".
 robot --outputdir results tests
 ```
 
-Expected result: **22 tests, 22 passed** (`tests/tourcheck.robot`: AC-01/AC-02, 11 cases;
-`tests/verification_suite.robot`: equivalence classes and boundary values, 11 cases).
+Expected result: **27 tests, 27 passed** (`tests/tourcheck.robot`: AC-01/AC-02, 11 cases;
+`tests/verification_suite.robot`: equivalence classes and boundary values, 16 cases).
 Open `results/report.html` for the test report. The same tests run automatically in
 GitHub Actions on every push and pull request (`.github/workflows/tests.yml`); the report is kept as
 a build artifact for each commit.
@@ -99,7 +99,7 @@ web/tourcheck-app.html  clickable web prototype (map, tours, hourly check)
 
 | Version | What it is |
 |---|---|
-| `v2.0-demo` | **Demo version for 16.12.2026** – AC-01, AC-02 and AC-03 pass (22/22 tests) |
+| `v2.0-demo` | **Demo version for 16.12.2026** – AC-01, AC-02 and AC-03 pass (27/27 tests) |
 | commit `0fae4a1` | Before the change: verification suite added, 4 of 22 tests fail (Issue #2) |
 | `v1` (local history) | First generated version with Issue #1 – see `docs/evidence-record.md` |
 

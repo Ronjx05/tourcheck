@@ -2,7 +2,7 @@
 
 | Acceptance criterion | Issue | Change | Tool output |
 |---|---|---|---|
-| AC-03: impossible input (slope outside 0–90°, highest point outside 1–4,810 m) → "Invalid input", never "Go" | #2 Impossible inputs give "Go" (`docs/issue-2.md`), found by the Session 4 verification suite | Fix (tag `v2.0-demo`): `check_tour` validates both inputs; the web prototype's Home page and tour check also reject heights above 4,810 m | GitHub Actions before the change (commit 0fae4a1): 18 of 22 pass, TC-08 to TC-11 fail. After the change (tag `v2.0-demo`): 22 of 22 pass |
+| AC-03: impossible input (slope outside 0–90°, highest point outside 1–4,810 m) → "Invalid input", never "Go" | #2 Impossible inputs give "Go" (`docs/issue-2.md`), found by the Session 4 verification suite | Fix (tag `v2.0-demo`): `check_tour` validates both inputs; the web prototype's Home page and tour check also reject heights above 4,810 m | GitHub Actions before the change (commit 0fae4a1): 18 of 22 pass, TC-08 to TC-11 fail. After the change: 22 of 22 pass; with 5 added boundary regression checks (0°, 90°, 1 m, 4,810 m accepted; 4,811 m rejected) 27 of 27 pass |
 | AC-02: no bulletin → "Cannot be verified", never "Go" | #1 Missing bulletin shows "Go" (`docs/issue-1.md`) | Fix commit 74c2a7a: `check_tour` returns "Cannot be verified" when no bulletin exists; merged into `main` (merge commit fd3d0bc) | Robot Framework report on `v1` (ba6a16a): 9 of 11 pass, the 2 AC-02 tests fail. Report after the fix: 11 of 11 pass |
 
 ## What the evidence supports
