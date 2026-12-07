@@ -17,6 +17,7 @@ TourCheck tells a ski touring group whether a planned tour is **Go**, **No-go** 
 | Level 3 and slope 30° or steeper | No-go |
 | Level 4–5 | No-go |
 | No bulletin for region and date | Cannot be verified (never Go) |
+| Slope outside 0–90° or highest point outside 1–4,810 m | Invalid input (never a result) |
 
 The level for the tour's highest point counts (above or below the bulletin's altitude limit).
 
@@ -27,6 +28,9 @@ The level for the tour's highest point counts (above or below the bulletin's alt
   and the slope. With 29°, the result is Go.
 - **AC-02:** Given there is no bulletin for the tour's region and date, when the leader checks the tour,
   then the result is "Cannot be verified" and never "Go".
+- **AC-03 (input validity, added after Session 4):** Given a slope outside 0–90° or a highest point outside
+  1–4,810 m (TourCheck covers the Alps; Mont Blanc is the highest summit), when the leader checks the tour,
+  then the result is "Invalid input" with a reason – never "Go".
 
 ## Setup
 
@@ -52,6 +56,8 @@ Any other date means "no bulletin".
 robot --outputdir results tests
 ```
 
+Expected result: **22 tests, 22 passed** (`tests/tourcheck.robot`: AC-01/AC-02, 11 cases;
+`tests/verification_suite.robot`: equivalence classes and boundary values, 11 cases).
 Open `results/report.html` for the test report. The same tests run automatically in
 GitHub Actions on every push and pull request (`.github/workflows/tests.yml`); the report is kept as
 a build artifact for each commit.
@@ -61,14 +67,14 @@ a build artifact for each commit.
 `web/tourcheck-app.html` is our clickable prototype of the full app idea. It is one file and needs no
 installation: open it in Chrome, Safari or Firefox. With internet it shows a real map
 (OpenTopoMap/OpenStreetMap), routes along real paths (BRouter) and slopes from an elevation model
-(Open-Meteo). Without internet the checks still work, with straight lines between the route points.
+(Open-Meteo).
 
 What it adds on top of the rule engine in `app/`:
 - Go / No-go per hour (06:00–20:00) with a start window, a "be back by" time and a turnaround time
 - example tours per region, own tours, 2-day tours with a night in a hut
 - steep spots (30° or more) marked on the map, critical aspects from the bulletin
 - extra rules **R-01b** (level 2: 40° or steeper in a critical aspect → No-go) and
-  **W-02** (50 cm or more new snow in 3 days → No-go for ski tours) – not yet covered by the Robot tests
+  **W-02** (50 cm or more new snow in 3 days → No-go for ski tours) – tested manually in the browser, not yet in Robot Framework
 - UV index, 7-day comparison, alternatives, checklist, sharing, offline saving, reminders
 
 Fixed test days: 12–14 Dec 2026 (same bulletins as in `data/bulletins`). All data is simulated.
@@ -81,13 +87,20 @@ app/server.py           small web server (Python standard library)
 app/static/index.html   user interface
 data/bulletins/*.json   simulated bulletins (fixed test data)
 data/tours.json         10 sample tours
-tests/tourcheck.robot   data-driven acceptance tests (Robot Framework)
+tests/tourcheck.robot   data-driven acceptance tests for AC-01 and AC-02 (Robot Framework)
+tests/verification_suite.robot  Session 4 suite: equivalence classes, boundary values, AC-03
 tests/TourCheckLibrary.py  test keywords
-docs/                   issue, review comment and evidence record
+docs/                   issues, review comment, evidence record and course hand-ins
+.github/workflows/tests.yml  GitHub Actions: runs all Robot suites on every push
 web/tourcheck-app.html  clickable web prototype (map, tours, hourly check)
 ```
 
 ## Versions
 
-- `v1` – first generated version (tag `v1`)
-- see `docs/evidence-record.md` for the change history linked to the acceptance criteria
+| Version | What it is |
+|---|---|
+| `v2.0-demo` | **Demo version for 16.12.2026** – AC-01, AC-02 and AC-03 pass (22/22 tests) |
+| commit `0fae4a1` | Before the change: verification suite added, 4 of 22 tests fail (Issue #2) |
+| `v1` (local history) | First generated version with Issue #1 – see `docs/evidence-record.md` |
+
+The change history is linked to the acceptance criteria in `docs/evidence-record.md`.

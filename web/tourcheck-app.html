@@ -1313,8 +1313,8 @@ function homeInputs(date) {
 }
 async function homeCheck() {
   const slope = Number($("h-slope").value), high = Number($("h-high").value), d = Number($("h-dur").value);
-  if ($("h-slope").value === "" || $("h-high").value === "" || slope < 0 || slope > 90 || high <= 0 || !(d > 0) || !$("h-date").value) {
-    $("h-out").innerHTML = `<div class="verdict"><span class="badge none">Check input</span><div class="advice note">Enter a date, a slope between 0° and 90°, a highest point and a duration.</div></div>`; return; }
+  if ($("h-slope").value === "" || $("h-high").value === "" || slope < 0 || slope > 90 || high < 1 || high > 4810 || !(d > 0) || !$("h-date").value) {
+    $("h-out").innerHTML = `<div class="verdict"><span class="badge none">Check input</span><div class="advice note">Enter a date, a slope between 0° and 90°, a highest point between 1 and 4,810 m (Alps) and a duration.</div></div>`; return; }
   const date = $("h-date").value, r = evaluateDay(homeInputs(date));
   $("h-week").innerHTML = `<p class="note" style="margin:0 0 6px">Compare the next 7 days – tap a day:</p>` + weekHTML(x => evaluateDay(homeInputs(x)), date);
   $("h-out").innerHTML = decisionHTML(r); $("h-cond").innerHTML = conditionsHTML(r);
@@ -1661,6 +1661,8 @@ const regionOf = t => t.region || (nearestRegion(t.route.coords[0][0], t.route.c
 async function runCheck() {
   const t = state.detail; if (!t || !t.route.coords.length) return;
   if ($("d-date")) t.date = $("d-date").value;
+  const bad = dayInputs(t).find(d => d.slope < 0 || d.slope > 90 || d.highest < 1 || d.highest > 4810);
+  if (bad) { $("d-out").innerHTML = `<div class="verdict"><span class="badge none">Check input</span><div class="advice note">Slope must be 0–90° and the highest point 1–4,810 m (Alps).</div></div>`; return; }
   const tr = evaluateTour({ region: regionOf(t), date: t.date, sport: t.sport, days: dayInputs(t) });
   t.result = tr.overall; t.lastRes = tr;
   t.lastCheck = tourResultHTML(tr, t) + `<details style="margin-top:10px"><summary class="note">Conditions used (simulated)</summary><div style="margin-top:8px">${tr.days.map((r, i) => (tr.days.length > 1 ? `<p class="note">Day ${i + 1} · ${shortDay(r.date)}</p>` : "") + conditionsHTML(r)).join("")}</div></details>`;

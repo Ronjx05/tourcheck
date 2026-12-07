@@ -4,6 +4,8 @@ Level 1-2 -> Go
 Level 3   -> Go only if the steepest slope is below 30 degrees, otherwise No-go
 Level 4-5 -> No-go
 The level that applies to the tour's highest point counts.
+Inputs outside the valid ranges (slope 0-90 degrees, highest point 1-4,810 m)
+are rejected with "Invalid input" (Issue #2).
 """
 import json
 import os
@@ -14,6 +16,10 @@ BULLETIN_DIR = os.path.join(DATA_DIR, "bulletins")
 GO = "Go"
 NO_GO = "No-go"
 CANNOT_VERIFY = "Cannot be verified"
+INVALID = "Invalid input"
+
+MIN_SLOPE, MAX_SLOPE = 0, 90          # degrees
+MIN_HEIGHT, MAX_HEIGHT = 1, 4810      # metres; TourCheck covers the Alps (Mont Blanc)
 
 
 def load_bulletin(region, date):
@@ -38,6 +44,15 @@ def check_tour(bulletin, steepest_slope, highest_point):
     """Return {"result": ..., "reason": ...} for one tour."""
     steepest_slope = float(steepest_slope)
     highest_point = float(highest_point)
+
+    # Issue #2: impossible inputs must never lead to a result, least of all "Go".
+    problems = []
+    if not MIN_SLOPE <= steepest_slope <= MAX_SLOPE:
+        problems.append(f"slope {steepest_slope:g}° is outside {MIN_SLOPE}–{MAX_SLOPE}°")
+    if not MIN_HEIGHT <= highest_point <= MAX_HEIGHT:
+        problems.append(f"highest point {highest_point:g} m is outside {MIN_HEIGHT:,}–{MAX_HEIGHT:,} m")
+    if problems:
+        return {"result": INVALID, "reason": "; ".join(problems)}
 
     if bulletin is None:
         # Fail-safe (AC-02): without a bulletin we cannot be sure, so never Go.
