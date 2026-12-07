@@ -90,7 +90,8 @@ data/tours.json         10 sample tours
 tests/tourcheck.robot   data-driven acceptance tests for AC-01 and AC-02 (Robot Framework)
 tests/verification_suite.robot  Session 4 suite: equivalence classes, boundary values, AC-03
 tests/TourCheckLibrary.py  test keywords
-docs/                   issues, review comment, evidence record and course hand-ins
+docs/                   issues, review comment, evidence record
+docs/course/            group hand-ins: Lecture 4 traceability matrix, Lecture 5 release decision
 .github/workflows/tests.yml  GitHub Actions: runs all Robot suites on every push
 web/tourcheck-app.html  clickable web prototype (map, tours, hourly check)
 ```
