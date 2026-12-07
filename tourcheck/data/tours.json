@@ -1,0 +1,12 @@
+[
+  {"name": "Rauhhorn", "region": "Allgäu", "highest_point": 2240, "steepest_slope": 35},
+  {"name": "Ponten", "region": "Allgäu", "highest_point": 2045, "steepest_slope": 29},
+  {"name": "Iseler", "region": "Allgäu", "highest_point": 1876, "steepest_slope": 32},
+  {"name": "Bschießer", "region": "Allgäu", "highest_point": 2000, "steepest_slope": 30},
+  {"name": "Hochgrat", "region": "Allgäu", "highest_point": 1834, "steepest_slope": 25},
+  {"name": "Piz Buin (simplified)", "region": "Silvretta", "highest_point": 2400, "steepest_slope": 35},
+  {"name": "Hintere Jamspitze", "region": "Silvretta", "highest_point": 2400, "steepest_slope": 29},
+  {"name": "Dreiländerspitze", "region": "Silvretta", "highest_point": 2400, "steepest_slope": 38},
+  {"name": "Gaishorn", "region": "Allgäu", "highest_point": 2247, "steepest_slope": 33},
+  {"name": "Sonnenkopf", "region": "Allgäu", "highest_point": 1712, "steepest_slope": 22}
+]
