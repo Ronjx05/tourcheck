@@ -1488,8 +1488,8 @@ function initMap() {
   map = L.map("map", { zoomControl: false, attributionControl: true }).setView(REGIONS[0].center, REGIONS[0].zoom);
   L.control.zoom({ position: "bottomleft" }).addTo(map);
   layers.topo = L.tileLayer("https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png", { maxZoom: 17, subdomains: "abc", attribution: 'Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, SRTM · Map style © <a href="https://opentopomap.org">OpenTopoMap</a> (CC-BY-SA)' });
-  /* standard map from CARTO: works when the app is opened as a local file (tile.openstreetmap.org blocks requests without a referrer) */
-  layers.osm = L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", { maxZoom: 19, subdomains: "abcd", attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors © <a href="https://carto.com/attributions">CARTO</a>' });
+  /* standard map from Esri (no API key, works when the app is opened as a local file) */
+  layers.osm = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, attribution: 'Map © Esri, HERE, Garmin, © OpenStreetMap contributors' });
   layers.sat = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 18, attribution: 'Imagery © Esri, Maxar, Earthstar Geographics' });
   for (const l of Object.values(layers)) { l.on("tileerror", () => { if (++tileErrors === 4) { $("t-note").hidden = false; $("t-note").textContent = "Map tiles could not load. Open this file in a normal browser with internet (Chrome, Safari, Firefox). Routes and checks still work."; } }); l.on("tileload", () => { tileErrors = 0; $("t-note").hidden = true; }); }
   layers.topo.addTo(map);
