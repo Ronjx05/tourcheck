@@ -842,6 +842,17 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
 @keyframes enterL{from{opacity:0;transform:translateX(-28px)}to{opacity:1;transform:none}}
 .tabbar a{transition:background .25s,color .25s}
 @media (prefers-reduced-motion:reduce){.view.enter-right,.view.enter-left,.morebody{animation:none}.sheet{transition:none}}
+
+/* key values under the timeline */
+.kvs{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px;margin-top:12px}
+.kv{position:relative;background:var(--card);border-radius:14px;padding:9px 12px 10px;border:1px solid transparent}
+.kv.bad{border-color:rgba(239,106,95,.55)}
+.kv small{display:block;color:var(--mute);font-size:12.5px}.kv b{display:block;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kv span{display:block;color:var(--mute);font-size:12.5px;line-height:1.3}
+.kv .dot{margin-right:6px}
+.kv-mark{display:inline-block;font-style:normal;font-weight:700;font-size:10.5px;padding:0 6px;border-radius:999px;margin-top:2px}.kv-mark.go{color:var(--go);background:rgba(124,196,106,.15)}.kv-mark.nogo{color:var(--nogo);background:rgba(239,106,95,.15)}
+.more.alt{margin-top:10px}.alt .tcard{background:var(--card2)}
+.morebody .tile{background:var(--card2)}
 </style></head>
 <body>
 <nav class="tabbar" aria-label="Main">
@@ -877,9 +888,8 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
     <div style="display:flex;gap:8px;margin-top:16px"><button class="btn lime" id="h-check" style="flex:1">Check tour</button><button class="btn" id="h-reset">Reset example</button></div>
    </div>
    <div>
-    <div class="panel" aria-live="polite"><h2>Result</h2><div id="h-week"></div><div id="h-out"><div class="verdict"><span class="badge none">Not checked yet</span><div class="advice note">Enter your route and click “Check tour”.</div></div></div></div>
-    <div id="h-alt"></div>
-    <details class="panel condpanel"><summary><h2>Conditions used (simulated)</h2><span class="note">bulletin, weather · tap to open</span></summary><div id="h-cond" class="note" style="margin-top:10px">Nothing loaded yet.</div></details>
+    <div class="panel" aria-live="polite"><h2>Result</h2><div id="h-week"></div><div id="h-out"><div class="verdict"><span class="badge none">Not checked yet</span><div class="advice note">Enter your route and click “Check tour”.</div></div></div><div id="h-alt"></div></div>
+    <div id="h-cond" hidden></div>
    </div>
   </div>
   <p class="note" style="margin-top:18px">Student prototype. Avalanche bulletins and weather are simulated; 12–14 Dec 2026 are the fixed test days for our acceptance criteria. Not for real tour decisions.</p>
@@ -1250,8 +1260,30 @@ function timelineHTML(r) {
     <div class="tl">${r.hours.map(x => `<div class="${x.ok ? "ok" : x.wx.dark ? "dark" : "bad"}${inWin(x.h) ? " win" : ""}" title="${hh(x.h)} · ${esc(x.ok ? "Go" : [!x.av.ok && x.av.reason, !x.wx.ok && x.wx.reason].filter(Boolean).join("; "))}"></div>`).join("")}</div>
     <div class="tlx">${r.hours.map(x => `<span>${x.h % 2 === 0 ? x.h : ""}</span>`).join("")}</div>
     <div class="legend"><span><i class="sw" style="background:var(--go)"></i>Go</span><span><i class="sw" style="background:var(--nogo)"></i>No-go</span><span><i class="sw" style="background:#4a4845"></i>dark</span>${r.window ? `<span><i class="sw" style="background:transparent;outline:2px solid #fff"></i>your time window</span>` : ""}</div>
-   </div>
-   <div class="reasons"><div><b>Avalanche</b>${esc(ref.av.reason)}${ref.av.level ? " → " + (ref.av.ok ? "Go" : "No-go") : ""}</div><div><b>Weather</b>${esc(ref.wx.reason)} at ${hh(ref.h)} → ${ref.wx.ok ? "Go" : "No-go"}</div></div>`;
+   </div>`;
+}
+/* the hour the key values refer to: start of the time window, else the first hour that fails */
+function refHour(r) { return r.window ? r.hours.find(x => x.h === r.window.from) : r.hours.find(x => !x.ok && !x.wx.dark) || r.hours.find(x => !x.wx.dark) || r.hours[0]; }
+function reasonsHTML(r) {
+  const ref = refHour(r); if (!ref) return "";
+  return `<div class="reasons"><div><b>Avalanche</b>${esc(ref.av.reason)}${ref.av.level ? " → " + (ref.av.ok ? "Go" : "No-go") : ""}</div><div><b>Weather</b>${esc(ref.wx.reason)} at ${hh(ref.h)} → ${ref.wx.ok ? "Go" : "No-go"}</div></div>`;
+}
+/* key values in one row: avalanche level, steepest slope, weather, UV – each with Go / No-go */
+function keyValuesHTML(r) {
+  const ref = refHour(r); if (!ref) return "";
+  const mark = ok => `<em class="kv-mark ${ok ? "go" : "nogo"}">${ok ? "Go" : "No-go"}</em>`;
+  const parts = String(ref.av.reason).split(", ");
+  const tiles = [];
+  if (ref.av.level) {
+    const band = parts[0].replace(/^level \d\s*/, "");
+    tiles.push(`<div class="kv${ref.av.ok ? "" : " bad"}"><small>Avalanche</small><b><i class="dot" style="background:${LEVELS[ref.av.level][1]}"></i>Level ${ref.av.level}</b><span>${esc(band)} ${mark(ref.av.ok)}</span></div>`);
+    const sl = parts.slice(1).join(", "), m = sl.match(/slope (\d+)°/);
+    tiles.push(`<div class="kv${ref.av.ok ? "" : " bad"}"><small>Steepest slope</small><b>${m ? m[1] + "°" : "–"}</b><span>${esc(sl.replace(/^slope \d+°\s*/, "") || "–")} ${mark(ref.av.ok)}</span></div>`);
+  } else tiles.push(`<div class="kv"><small>Avalanche</small><b>–</b><span>not checked (hike)</span></div>`);
+  const wp = String(ref.wx.reason).split(", ");
+  tiles.push(`<div class="kv${ref.wx.ok ? "" : " bad"}"><small>Weather ${hh(ref.h)}</small><b>${esc(wp[0][0].toUpperCase() + wp[0].slice(1))}</b><span>${esc(wp.slice(1).join(", ") || "")} ${mark(ref.wx.ok)}</span></div>`);
+  if (r.uv) tiles.push(`<div class="kv"><small>UV at the top</small><b>${r.uv.value}</b><span>${esc(r.uv.cat)}</span></div>`);
+  return `<div class="kvs">${tiles.join("")}</div>`;
 }
 function problemHTML(b) {
   if (!b || !PROBLEMS[b.problem]) return "";
@@ -1261,10 +1293,10 @@ function decisionHTML(r, opts = {}) {
   const extra = [];
   if (r.overall === "Go" && r.turnaround && !opts.toHut) extra.push(`<p class="note" style="margin:0 0 8px">Turn around by ${hm(r.turnaround.at)} even if you are not at the top yet. If you start at ${hh(r.window.from)} you should be at the top around ${hm(r.turnaround.topAt)}.</p>`);
   if (r.overall === "Go" && r.limit) extra.push(`<p class="note" style="margin:0 0 8px">From ${hh(r.limit.h)}: ${esc(r.limit.reason)}.</p>`);
-  const tl = timelineHTML(r), more = extra.join("") + tl + (r.overall !== "Cannot be verified" ? uvHTML(r.uv) + problemHTML(r.bulletin) : "");
-  const what = [tl && "hour by hour", r.overall !== "Cannot be verified" && r.uv && "UV", r.overall !== "Cannot be verified" && r.bulletin && PROBLEMS[r.bulletin.problem] && "avalanche problem"].filter(Boolean).join(", ");
-  return `<div class="verdict"><span class="badge ${cls(r.overall)}">${r.overall}</span>${adviceHTML(r, opts)}</div>` +
-    (more ? `<details class="more"><summary>Why? Show details${what ? ` <span class="note">· ${what}</span>` : ""}</summary><div class="morebody">${more}</div></details>` : "");
+  const ok = r.overall !== "Cannot be verified";
+  const more = extra.join("") + (ok ? reasonsHTML(r) + uvHTML(r.uv) + (opts.cond ? "" : problemHTML(r.bulletin)) : "") + (opts.cond ? `<h4 style="margin:14px 0 8px">Conditions used (simulated)</h4>` + opts.cond : "");
+  return `<div class="verdict"><span class="badge ${cls(r.overall)}">${r.overall}</span>${adviceHTML(r, opts)}</div>` + (ok ? timelineHTML(r) + keyValuesHTML(r) : "") +
+    (more ? `<details class="more"><summary>Explanation <span class="note">· why, UV tips, avalanche problem${opts.cond ? ", all conditions" : ""}</span></summary><div class="morebody">${more}</div></details>` : "");
 }
 /* result for a tour with one or more days */
 function tourResultHTML(tr, t) {
@@ -1324,12 +1356,12 @@ async function alternativesHTML(region, date, sport, exclude) {
     const tr = evaluateTour({ region, date, sport, days: dayInputs(t) });
     if (tr.overall === "Go") ok.push([t, tr, r]);
   }
-  if (!ok.length) return `<div class="panel alt"><h2>Alternatives</h2><p class="note">No other example tour in ${esc(region)} is a Go on ${shortDay(date)}. Try another day in the strip above.</p></div>`;
+  if (!ok.length) return `<details class="more alt"><summary>Alternatives <span class="note">· none on ${shortDay(date)}</span></summary><div class="morebody"><p class="note">No other example tour in ${esc(region)} is a Go on ${shortDay(date)}. Try another day in the strip above.</p></div></details>`;
   ok.sort((a, b) => a[2].slope - b[2].slope);
-  return `<div class="panel alt"><h2>Alternatives that are a Go on ${shortDay(date)}</h2>${ok.slice(0, 3).map(([t, tr, r]) => { const w = tr.days[0].window;
+  return `<details class="more alt"><summary>Alternatives that are a Go <span class="note">· ${Math.min(ok.length, 3)} tour${ok.length > 1 ? "s" : ""} on ${shortDay(date)}</span></summary><div class="morebody">${ok.slice(0, 3).map(([t, tr, r]) => { const w = tr.days[0].window;
     return `<button class="tcard" data-alt="${t.id}" data-date="${date}"><span class="bar" style="background:var(--go)"></span><span><div class="t">${esc(t.name)}</div>
      <div class="m"><span>${km(r.dist)}</span><span>↑ ${fmt(r.up)} m</span><span>▲ ${fmt(r.high || 0)} m</span><span>max ${r.slope}°</span></div>
-     <div class="note" style="margin-top:3px;color:var(--go)">Go · start ${w.from === w.to ? hh(w.from) : hh(w.from) + "–" + hh(w.to)}</div></span></button>`; }).join("")}</div>`;
+     <div class="note" style="margin-top:3px;color:var(--go)">Go · start ${w.from === w.to ? hh(w.from) : hh(w.from) + "–" + hh(w.to)}</div></span></button>`; }).join("")}</div></details>`;
 }
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-alt]"); if (!b) return;
@@ -1361,10 +1393,10 @@ async function homeCheck() {
     $("h-out").innerHTML = `<div class="verdict"><span class="badge none">Check input</span><div class="advice note">Enter a date, a slope between 0° and 90°, a highest point between 1 and 4,810 m (Alps) and a duration.</div></div>`; return; }
   const date = $("h-date").value, r = evaluateDay(homeInputs(date));
   homeWeekStart = date; drawHomeWeek();
-  $("h-out").innerHTML = decisionHTML(r); $("h-cond").innerHTML = conditionsHTML(r);
+  $("h-out").innerHTML = decisionHTML(r, { cond: conditionsHTML(r) });
   $("h-alt").innerHTML = "";
   if (r.overall !== "Go" && regionByName(homeInputs(date).region)) {
-    $("h-alt").innerHTML = `<div class="panel alt"><h2>Alternatives</h2><p class="note">Looking for example tours that are a Go…</p></div>`;
+    $("h-alt").innerHTML = `<p class="note alt">Looking for alternatives…</p>`;
     const html = await alternativesHTML(homeInputs(date).region, date, homeSport, null);
     if ($("h-date").value === date) $("h-alt").innerHTML = html;
   }
@@ -1741,7 +1773,7 @@ async function runCheck() {
   persistIfSaved(t);
   if (tr.overall !== "Go" && regionByName(regionOf(t))) {
     const date = t.date;
-    $("d-alt").innerHTML = `<div class="panel alt"><h2>Alternatives</h2><p class="note">Looking for tours that are a Go…</p></div>`;
+    $("d-alt").innerHTML = `<p class="note alt">Looking for alternatives…</p>`;
     const html = await alternativesHTML(regionOf(t), date, t.sport, t.from || t.id);
     if (state.detail === t && t.date === date && $("d-alt")) $("d-alt").innerHTML = html;
   }
