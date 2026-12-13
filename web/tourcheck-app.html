@@ -745,7 +745,7 @@ input,select{width:100%;padding:12px 14px;border-radius:14px;border:1px solid va
 @media(max-width:900px){.sheet{left:0;right:0;bottom:0;height:52vh;border-radius:24px 24px 0 0;padding-bottom:90px}.sheet.small{height:30vh}}
 .sheet .grab{width:100%;height:26px;flex:none;cursor:grab;touch-action:none;position:relative;border-radius:24px 24px 0 0}
 .sheet .grab::after{content:"";position:absolute;left:50%;top:10px;width:44px;height:5px;margin-left:-22px;border-radius:3px;background:#4a4845;transition:background .15s,width .15s}
-.sheet .grab:hover::after{background:#8a867e;width:56px;margin-left:-28px}
+.sheet .grab:hover::after{background:#8a867e}
 .sheet.dragging{transition:none!important;user-select:none}.sheet.dragging .grab{cursor:grabbing}
 .sheet{transition:height .25s ease,top .25s ease}
 .sheet .scroll{overflow:auto;padding:6px 18px 18px;flex:1}
@@ -853,6 +853,13 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
 .kv-mark{display:inline-block;font-style:normal;font-weight:700;font-size:10.5px;padding:0 6px;border-radius:999px;margin-top:2px}.kv-mark.go{color:var(--go);background:rgba(124,196,106,.15)}.kv-mark.nogo{color:var(--nogo);background:rgba(239,106,95,.15)}
 .more.alt{margin-top:10px}.alt .tcard{background:var(--card2)}
 .morebody .tile{background:var(--card2)}
+
+/* folded panel: only a title bar, no scrolling */
+.sheet-bar{display:none;width:100%;border:0;background:transparent;text-align:left;padding:0 20px 14px;cursor:pointer;align-items:baseline;gap:10px}
+.sheet-bar b{font-size:18px}
+.sheet.folded .sheet-bar{display:flex}
+.sheet.folded .scroll{display:none}
+@media(min-width:901px){.sheet.folded{bottom:auto!important;height:auto}}
 </style></head>
 <body>
 <nav class="tabbar" aria-label="Main">
@@ -1899,40 +1906,67 @@ function openShared(code) {
   } catch (e) { history.replaceState(null, "", "#home"); show(); }
 }
 
-/* ---------- bottom sheet / side panel: drag the handle to make it bigger or smaller ---------- */
+/* ---------- bottom sheet / side panel: drag the handle to make it bigger or smaller ----------
+   Moves only while the mouse button / finger is pressed. Folded, the panel shows just a title. */
 (function sheetDrag() {
   const sh = $("sheet"), grab = sh.querySelector(".grab");
+  const bar = document.createElement("button");
+  bar.className = "sheet-bar"; bar.type = "button"; sh.insertBefore(bar, grab.nextSibling);
   const mobile = () => matchMedia("(max-width:900px)").matches;
-  const TOP = 78, BOTTOM = 100, MIN = 72;
-  // when the app switches between small/normal, forget the dragged size
-  new MutationObserver(ms => { for (const m of ms) if (/\bsmall\b/.test(m.oldValue || "") !== sh.classList.contains("small")) { sh.style.height = ""; sh.style.top = ""; } })
+  const TOP = 78, BOTTOM = 100, FOLDED = 64;
+  const title = () => {
+    if (state.detail) return state.detail.name || "Your tour";
+    const h = $("sheet-body").querySelector("h3");
+    return h ? h.textContent.replace(/^(\d+) tours? in (.+)$/, "Tours in $2 ($1)") : "Tours in the region";
+  };
+  const fold = () => {
+    bar.innerHTML = `<b>${esc(title())}</b><span class="note">tap to open</span>`;
+    sh.classList.add("folded");
+    if (mobile()) { sh.style.height = "170px"; sh.style.top = ""; } else { sh.style.top = (innerHeight - BOTTOM - FOLDED) + "px"; sh.style.height = ""; }
+  };
+  const unfold = () => { sh.classList.remove("folded"); sh.style.height = ""; sh.style.top = ""; };
+  bar.onclick = unfold;
+  // when the app itself switches the panel (open a tour, back to the list), show it open again
+  new MutationObserver(ms => { for (const m of ms) if (/\bsmall\b/.test(m.oldValue || "") !== sh.classList.contains("small")) unfold(); })
     .observe(sh, { attributes: true, attributeFilter: ["class"], attributeOldValue: true });
-  let start = null;
+  new MutationObserver(() => { if (sh.classList.contains("folded")) bar.innerHTML = `<b>${esc(title())}</b><span class="note">tap to open</span>`; })
+    .observe($("sheet-body"), { childList: true });
+  let drag = null;
+  const stop = () => {
+    if (!drag) return;
+    sh.classList.remove("dragging");
+    if (!drag.moved) sh.classList.contains("folded") ? unfold() : fold();     // a click: fold or open
+    else {
+      const r = sh.getBoundingClientRect();
+      if (mobile()) {
+        if (r.height < 230) fold();
+        else { sh.classList.remove("folded"); sh.style.height = (r.height > innerHeight * .7 ? innerHeight * .9 : innerHeight * .52) + "px"; }
+      } else {
+        if (r.top > innerHeight - BOTTOM - 200) fold(); else sh.classList.remove("folded");
+      }
+    }
+    drag = null;
+  };
   grab.addEventListener("pointerdown", e => {
-    grab.setPointerCapture(e.pointerId); sh.classList.add("dragging");
+    if (e.button !== 0) return;
+    e.preventDefault(); grab.setPointerCapture(e.pointerId);
     const r = sh.getBoundingClientRect();
-    start = { y: e.clientY, h: r.height, top: r.top, moved: false };
+    drag = { y: e.clientY, h: r.height, top: r.top, moved: false };
   });
   grab.addEventListener("pointermove", e => {
-    if (!start) return;
-    const dy = e.clientY - start.y; if (Math.abs(dy) > 4) start.moved = true;
-    if (mobile()) { const h = Math.min(innerHeight * .9, Math.max(MIN + 90, start.h - dy)); sh.style.height = h + "px"; }
-    else { const top = Math.min(innerHeight - BOTTOM - MIN, Math.max(TOP, start.top + dy)); sh.style.top = top + "px"; }
+    if (!drag) return;
+    if (e.buttons === 0) { stop(); return; }                // button already released: never follow the mouse
+    const dy = e.clientY - drag.y;
+    if (!drag.moved && Math.abs(dy) < 6) return;
+    if (!drag.moved) { drag.moved = true; sh.classList.add("dragging"); sh.classList.remove("folded"); }
+    if (mobile()) sh.style.height = Math.min(innerHeight * .9, Math.max(170, drag.h - dy)) + "px";
+    else sh.style.top = Math.min(innerHeight - BOTTOM - FOLDED, Math.max(TOP, drag.top + dy)) + "px";
   });
-  const end = () => {
-    if (!start) return; sh.classList.remove("dragging");
-    if (!start.moved) { // a tap: collapse or open again
-      const small = mobile() ? sh.getBoundingClientRect().height < 200 : sh.getBoundingClientRect().top > innerHeight - BOTTOM - MIN - 20;
-      if (mobile()) sh.style.height = small ? "52vh" : (MIN + 90) + "px"; else sh.style.top = small ? TOP + "px" : (innerHeight - BOTTOM - MIN) + "px";
-    } else if (mobile()) { // snap: small, middle, big
-      const h = sh.getBoundingClientRect().height, snaps = [MIN + 90, innerHeight * .52, innerHeight * .9];
-      sh.style.height = snaps.reduce((a, b) => Math.abs(b - h) < Math.abs(a - h) ? b : a) + "px";
-    }
-    start = null;
-  };
-  grab.addEventListener("pointerup", end); grab.addEventListener("pointercancel", end);
-  grab.setAttribute("role", "button"); grab.setAttribute("tabindex", "0"); grab.setAttribute("aria-label", "Drag to resize the tour panel, or tap to fold it");
-  grab.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); start = { y: 0, moved: false }; end(); } });
+  grab.addEventListener("pointerup", stop);
+  grab.addEventListener("pointercancel", () => { drag && (drag.moved = true); stop(); });
+  grab.addEventListener("lostpointercapture", () => { if (drag) { drag.moved = true; stop(); } });
+  grab.setAttribute("role", "button"); grab.setAttribute("tabindex", "0"); grab.setAttribute("aria-label", "Fold or open the tour panel (drag to resize)");
+  grab.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); sh.classList.contains("folded") ? unfold() : fold(); } });
 })();
 
 /* ---------- routing between views ---------- */
