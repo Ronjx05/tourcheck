@@ -790,6 +790,10 @@ input,select{width:100%;padding:12px 14px;border-radius:14px;border:1px solid va
 .wk{border:2px solid transparent;border-radius:12px;padding:6px 2px;display:flex;flex-direction:column;align-items:center;line-height:1.15;min-height:64px}
 .wk small{font-size:11px;color:var(--mute)}.wk b{font-size:18px}.wk i{font-style:normal;font-size:11px;font-weight:700}
 .wk.sel{border-color:#fff}
+.weeknav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 6px;font-size:12px;color:var(--mute)}
+.wnav{border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:4px 10px;font-size:12px;font-weight:600;background:transparent;color:inherit;cursor:pointer}
+.wnav:hover{border-color:#fff}
+.wnav.link{border:none;padding:0;text-decoration:underline;font-weight:500}
 .alt{margin-top:14px}.alt .tcard{background:var(--card)}
 .hut{width:28px;height:28px;border-radius:50%;background:#7a4b2a;border:2px solid #fff;display:grid;place-items:center;box-shadow:0 1px 5px rgba(0,0,0,.5)}
 .hut.inline{display:inline-block;width:14px;height:14px;vertical-align:-2px;border-width:1.5px}
@@ -1262,15 +1266,26 @@ function conditionsHTML(r) {
   else out.push(`<p class="note">No weather forecast for this area and date.</p>`);
   return out.join("");
 }
-/* 7-day comparison strip; fn(date) returns an evaluateDay / evaluateTour result */
-function weekHTML(fn, date) {
-  const days = Array.from({ length: 7 }, (_, i) => addDays(date, i));
-  return `<div class="week" role="group" aria-label="Compare the next 7 days">${days.map(d => {
+/* 7-day comparison strip with week navigation; fn(date) returns an evaluateDay / evaluateTour result.
+   start = first day shown (defaults to the selected date); the arrows move it by 7 days. */
+function weekLabel(a, b) {
+  const f = d => new Date(d + "T12:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  return f(a) + " – " + f(b);
+}
+function weekHTML(fn, date, start) {
+  start = start || date;
+  const days = Array.from({ length: 7 }, (_, i) => addDays(start, i));
+  const nav = `<div class="weeknav"><button class="wnav" data-wshift="-7" aria-label="Previous week">‹ Week before</button>
+    <span>${weekLabel(days[0], days[6])}${start !== date ? ` · <button class="wnav link" data-wshift="0">back to ${new Date(date + "T12:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</button>` : ""}</span>
+    <button class="wnav" data-wshift="7" aria-label="Next week">Week after ›</button></div>`;
+  return nav + `<div class="week" role="group" aria-label="Compare 7 days">${days.map(d => {
     const r = fn(d), w = r.window || (r.days && r.days[0].window);
     return `<button class="wk ${cls(r.overall)}${d === date ? " sel" : ""}" data-wd="${d}" title="${r.overall}">
       <small>${new Date(d + "T12:00").toLocaleDateString("en-GB", { weekday: "short" })}</small><b>${+d.slice(8)}</b>
       <i>${r.overall === "Go" ? (w ? String(w.from).padStart(2, "0") + "h" : "Go") : r.overall === "No-go" ? "No-go" : "?"}</i></button>`; }).join("")}</div>`;
 }
+/* new start date after an arrow click: 0 = back to the selected date */
+function shiftWeek(start, date, shift) { return shift === 0 ? date : addDays(start || date, shift); }
 
 /* ---------- alternatives: other example tours in the same area that are a Go ---------- */
 async function alternativesHTML(region, date, sport, exclude) {
@@ -1316,7 +1331,7 @@ async function homeCheck() {
   if ($("h-slope").value === "" || $("h-high").value === "" || slope < 0 || slope > 90 || high < 1 || high > 4810 || !(d > 0) || !$("h-date").value) {
     $("h-out").innerHTML = `<div class="verdict"><span class="badge none">Check input</span><div class="advice note">Enter a date, a slope between 0° and 90°, a highest point between 1 and 4,810 m (Alps) and a duration.</div></div>`; return; }
   const date = $("h-date").value, r = evaluateDay(homeInputs(date));
-  $("h-week").innerHTML = `<p class="note" style="margin:0 0 6px">Compare the next 7 days – tap a day:</p>` + weekHTML(x => evaluateDay(homeInputs(x)), date);
+  homeWeekStart = date; drawHomeWeek();
   $("h-out").innerHTML = decisionHTML(r); $("h-cond").innerHTML = conditionsHTML(r);
   $("h-alt").innerHTML = "";
   if (r.overall !== "Go" && regionByName(homeInputs(date).region)) {
@@ -1326,7 +1341,17 @@ async function homeCheck() {
   }
 }
 $("h-check").addEventListener("click", homeCheck);
-$("h-week").addEventListener("click", e => { const b = e.target.closest("[data-wd]"); if (b) { $("h-date").value = b.dataset.wd; homeCheck(); } });
+let homeWeekStart = null;
+function drawHomeWeek() {
+  const date = $("h-date").value;
+  $("h-week").innerHTML = `<p class="note" style="margin:0 0 6px">Compare 7 days – tap a day, or use the arrows for the week before or after:</p>` + weekHTML(x => evaluateDay(homeInputs(x)), date, homeWeekStart);
+}
+$("h-week").addEventListener("click", e => {
+  const n = e.target.closest("[data-wshift]");
+  if (n) { homeWeekStart = shiftWeek(homeWeekStart, $("h-date").value, Number(n.dataset.wshift)); drawHomeWeek(); return; }
+  const b = e.target.closest("[data-wd]");
+  if (b) { const keep = homeWeekStart; $("h-date").value = b.dataset.wd; homeCheck().then(() => { homeWeekStart = keep; drawHomeWeek(); }); }
+});
 homeReset();
 
 /* ---------- routing, elevation, slope (online with offline fallback) ---------- */
@@ -1654,8 +1679,12 @@ function renderDetail() {
 }
 function renderWeek() {
   const t = state.detail;
-  $("d-week").innerHTML = `<p class="note" style="margin:0 0 6px">${t.route.days.length > 1 ? "Compare start days" : "Compare the next 7 days"} – tap a day:</p>` + weekHTML(d => evaluateTour({ region: regionOf(t), date: d, sport: t.sport, days: dayInputs(t) }), t.date);
-  $("d-week").querySelectorAll("[data-wd]").forEach(b => b.onclick = () => { t.date = b.dataset.wd; $("d-date").value = t.date; drawDetailLine(t); runCheck(); });
+  const drawDWeek = () => {
+    $("d-week").innerHTML = `<p class="note" style="margin:0 0 6px">${t.route.days.length > 1 ? "Compare start days" : "Compare 7 days"} – tap a day, or use the arrows for the week before or after:</p>` + weekHTML(d => evaluateTour({ region: regionOf(t), date: d, sport: t.sport, days: dayInputs(t) }), t.date, t._weekStart);
+    $("d-week").querySelectorAll("[data-wshift]").forEach(b => b.onclick = () => { t._weekStart = shiftWeek(t._weekStart, t.date, Number(b.dataset.wshift)); drawDWeek(); });
+    $("d-week").querySelectorAll("[data-wd]").forEach(b => b.onclick = () => { const keep = t._weekStart; t.date = b.dataset.wd; $("d-date").value = t.date; drawDetailLine(t); runCheck(); t._weekStart = keep; drawDWeek(); });
+  };
+  drawDWeek();
 }
 const regionOf = t => t.region || (nearestRegion(t.route.coords[0][0], t.route.coords[0][1]) || {}).name || "outside";
 async function runCheck() {
