@@ -66,7 +66,7 @@ a build artifact for each commit.
 
 `web/tourcheck-app.html` is our clickable prototype of the full app idea. It is one file and needs no
 installation: open it in Chrome, Safari or Firefox. With internet it shows a real map
-(OpenTopoMap/OpenStreetMap), routes along real paths (BRouter) and slopes from an elevation model
+(topo map from OpenTopoMap, standard map and satellite from Esri), routes along real paths (BRouter) and slopes from an elevation model
 (Open-Meteo).
 
 What it adds on top of the rule engine in `app/`:
@@ -75,7 +75,9 @@ What it adds on top of the rule engine in `app/`:
 - steep spots (30° or more) marked on the map, critical aspects from the bulletin
 - extra rules **R-01b** (level 2: 40° or steeper in a critical aspect → No-go) and
   **W-02** (50 cm or more new snow in 3 days → No-go for ski tours) – tested manually in the browser, not yet in Robot Framework
-- UV index, 7-day comparison, alternatives, checklist, sharing, offline saving, reminders
+- UV index, 7-day comparison with week before / after, alternatives, checklist, sharing, offline saving, reminders
+- compact result: verdict, hourly bar and key values first; explanation and alternatives fold out
+- in the tour view the result appears only after "Check tour"; the tour panel can be dragged or folded
 
 Fixed test days: 12–14 Dec 2026 (same bulletins as in `data/bulletins`). All data is simulated.
 
@@ -100,7 +102,8 @@ web/tourcheck-app.html  clickable web prototype (map, tours, hourly check)
 
 | Version | What it is |
 |---|---|
-| `v2.0-demo` | **Demo version for 16.12.2026** – AC-01, AC-02 and AC-03 pass (27/27 tests) |
+| `v2.0-demo` (commit `7b83da0`) | **Demo version for 16.12.2026** – AC-01, AC-02 and AC-03 pass (27/27 tests); clearer web prototype |
+| commit `50ca51d` | Fallback: the verified change (Issue #2) with boundary regression checks, 27/27 tests, before the web prototype improvements |
 | commit `0fae4a1` | Before the change: verification suite added, 4 of 22 tests fail (Issue #2) |
 | `v1` (local history) | First generated version with Issue #1 – see `docs/evidence-record.md` |
 
