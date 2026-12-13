@@ -677,7 +677,9 @@ html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Barlow",system-ui,-apple-system,"Segoe UI",Arial,sans-serif;overflow-x:clip}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer}
-button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #ffd24d;outline-offset:2px}
+button:focus-visible,a:focus-visible,summary:focus-visible,[role=button]:focus-visible{outline:2px solid #ffd24d;outline-offset:2px}
+input:focus,select:focus{outline:none;border-color:#ffd24d;box-shadow:0 0 0 2px rgba(255,210,77,.35)}
+.glass select:focus{box-shadow:none}.glass:focus-within{box-shadow:0 0 0 2px #ffd24d,0 6px 24px rgba(0,0,0,.45)}
 .view[hidden]{display:none!important}
 /* tab bar */
 .tabbar{position:fixed;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:1000;display:flex;gap:4px;padding:6px;border-radius:999px;background:rgba(48,47,45,.86);backdrop-filter:blur(14px);box-shadow:0 6px 24px rgba(0,0,0,.45)}
@@ -741,7 +743,11 @@ input,select{width:100%;padding:12px 14px;border-radius:14px;border:1px solid va
 .sheet{position:absolute;z-index:700;background:var(--sheet);box-shadow:0 -8px 30px rgba(0,0,0,.5);display:flex;flex-direction:column}
 @media(min-width:901px){.sheet{top:78px;bottom:100px;right:14px;width:420px;border-radius:24px}}
 @media(max-width:900px){.sheet{left:0;right:0;bottom:0;height:52vh;border-radius:24px 24px 0 0;padding-bottom:90px}.sheet.small{height:30vh}}
-.sheet .grab{width:44px;height:5px;border-radius:3px;background:#4a4845;margin:10px auto 4px;flex:none}
+.sheet .grab{width:100%;height:26px;flex:none;cursor:grab;touch-action:none;position:relative;border-radius:24px 24px 0 0}
+.sheet .grab::after{content:"";position:absolute;left:50%;top:10px;width:44px;height:5px;margin-left:-22px;border-radius:3px;background:#4a4845;transition:background .15s,width .15s}
+.sheet .grab:hover::after{background:#8a867e;width:56px;margin-left:-28px}
+.sheet.dragging{transition:none!important;user-select:none}.sheet.dragging .grab{cursor:grabbing}
+.sheet{transition:height .25s ease,top .25s ease}
 .sheet .scroll{overflow:auto;padding:6px 18px 18px;flex:1}
 .sheet h3{margin:6px 0 10px;font-size:20px}
 .tcard{display:grid;grid-template-columns:8px minmax(0,1fr);gap:12px;background:var(--card);border-radius:18px;padding:14px;margin-bottom:10px;border:0;width:100%;text-align:left}
@@ -819,6 +825,23 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
 .hutpop .leaflet-popup-content-wrapper,.hutpop .leaflet-popup-tip{background:var(--sheet);color:var(--ink)}
 .hutpop .leaflet-popup-content{margin:12px 14px;font:14px/1.45 "Barlow",system-ui,sans-serif}
 @media(max-width:600px){.three{grid-template-columns:1fr 1fr}.tile.compass{grid-column:span 2}}
+
+/* compact result: details fold out */
+.more{margin-top:12px;background:var(--card);border-radius:14px;padding:10px 12px}
+.more>summary,.condpanel>summary,.box>summary{cursor:pointer;list-style:none}
+.more>summary::-webkit-details-marker,.condpanel>summary::-webkit-details-marker,.box>summary::-webkit-details-marker{display:none}
+.more>summary::before,.condpanel>summary::before,.box>summary::before{content:"›";display:inline-block;margin-right:8px;transition:transform .2s;font-weight:700}
+.more[open]>summary::before,.condpanel[open]>summary::before,.box[open]>summary::before{transform:rotate(90deg)}
+.morebody{margin-top:10px;animation:fold .25s ease}
+.condpanel>summary h2{display:inline;margin:0}.condpanel>summary .note{margin-left:8px}
+@keyframes fold{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+/* page change animation */
+.view.enter-right{animation:enterR .32s cubic-bezier(.2,.8,.2,1)}
+.view.enter-left{animation:enterL .32s cubic-bezier(.2,.8,.2,1)}
+@keyframes enterR{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:none}}
+@keyframes enterL{from{opacity:0;transform:translateX(-28px)}to{opacity:1;transform:none}}
+.tabbar a{transition:background .25s,color .25s}
+@media (prefers-reduced-motion:reduce){.view.enter-right,.view.enter-left,.morebody{animation:none}.sheet{transition:none}}
 </style></head>
 <body>
 <nav class="tabbar" aria-label="Main">
@@ -856,7 +879,7 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
    <div>
     <div class="panel" aria-live="polite"><h2>Result</h2><div id="h-week"></div><div id="h-out"><div class="verdict"><span class="badge none">Not checked yet</span><div class="advice note">Enter your route and click “Check tour”.</div></div></div></div>
     <div id="h-alt"></div>
-    <div class="panel"><h2>Conditions used (simulated)</h2><div id="h-cond" class="note">Nothing loaded yet.</div></div>
+    <details class="panel condpanel"><summary><h2>Conditions used (simulated)</h2><span class="note">bulletin, weather · tap to open</span></summary><div id="h-cond" class="note" style="margin-top:10px">Nothing loaded yet.</div></details>
    </div>
   </div>
   <p class="note" style="margin-top:18px">Student prototype. Avalanche bulletins and weather are simulated; 12–14 Dec 2026 are the fixed test days for our acceptance criteria. Not for real tour decisions.</p>
@@ -870,7 +893,7 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
   <div class="glass"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><select id="t-region" aria-label="Area"></select></div>
   <div class="glass"><select id="t-sport" aria-label="Sport"><option value="all">All sports</option><option value="ski">Ski tours</option><option value="hike">Hikes</option><option value="multi">2-day tours</option></select></div>
   <div class="glass"><label class="hutsw"><input type="checkbox" id="t-huts" checked> Huts</label></div>
-  <div class="glass"><select id="t-layer" aria-label="Map style"><option value="topo">Topo map</option><option value="osm">Standard map</option></select></div>
+  <div class="glass"><select id="t-layer" aria-label="Map style"><option value="topo">Topo map</option><option value="osm">Standard map</option><option value="sat">Satellite</option></select></div>
   <button class="btn orange planbtn" id="t-plan">＋ Plan</button>
  </div>
  <div class="hint" id="t-hint" hidden></div>
@@ -1213,8 +1236,7 @@ function adviceHTML(r, opts = {}) {
   if (r.overall === "Go") {
     const w = r.window, t = r.turnaround;
     let a = `Start <b>${w.from === w.to ? "at " + hh(w.from) : "between " + hh(w.from) + " and " + hh(w.to)}</b> and be ${opts.toHut ? "at the hut" : "back down"} <b>by ${hh(w.backBy)}</b>.`;
-    if (t && !opts.toHut) a += `<div class="turn">↩ Turn around by <b>${hm(t.at)}</b> at the latest, even if you are not at the top yet. If you start at ${hh(w.from)} you should be at the top around ${hm(t.topAt)}.</div>`;
-    if (r.limit) a += `<div class="note" style="margin-top:4px">From ${hh(r.limit.h)}: ${esc(r.limit.reason)}.</div>`;
+    if (t && !opts.toHut) a += `<div class="turn">↩ Turn around by <b>${hm(t.at)}</b> at the latest.</div>`;
     return `<div class="advice">${a}</div>`;
   }
   const bad = r.hours.find(x => !x.ok && !x.wx.dark) || r.hours[0];
@@ -1236,7 +1258,13 @@ function problemHTML(b) {
   return `<details class="prob"><summary>Avalanche problem: <b>${esc(b.problem)}</b> <span class="note">· tap for explanation</span></summary><p>${esc(PROBLEMS[b.problem])}</p></details>`;
 }
 function decisionHTML(r, opts = {}) {
-  return `<div class="verdict"><span class="badge ${cls(r.overall)}">${r.overall}</span>${adviceHTML(r, opts)}</div>${timelineHTML(r)}${r.overall !== "Cannot be verified" ? uvHTML(r.uv) + problemHTML(r.bulletin) : ""}`;
+  const extra = [];
+  if (r.overall === "Go" && r.turnaround && !opts.toHut) extra.push(`<p class="note" style="margin:0 0 8px">Turn around by ${hm(r.turnaround.at)} even if you are not at the top yet. If you start at ${hh(r.window.from)} you should be at the top around ${hm(r.turnaround.topAt)}.</p>`);
+  if (r.overall === "Go" && r.limit) extra.push(`<p class="note" style="margin:0 0 8px">From ${hh(r.limit.h)}: ${esc(r.limit.reason)}.</p>`);
+  const tl = timelineHTML(r), more = extra.join("") + tl + (r.overall !== "Cannot be verified" ? uvHTML(r.uv) + problemHTML(r.bulletin) : "");
+  const what = [tl && "hour by hour", r.overall !== "Cannot be verified" && r.uv && "UV", r.overall !== "Cannot be verified" && r.bulletin && PROBLEMS[r.bulletin.problem] && "avalanche problem"].filter(Boolean).join(", ");
+  return `<div class="verdict"><span class="badge ${cls(r.overall)}">${r.overall}</span>${adviceHTML(r, opts)}</div>` +
+    (more ? `<details class="more"><summary>Why? Show details${what ? ` <span class="note">· ${what}</span>` : ""}</summary><div class="morebody">${more}</div></details>` : "");
 }
 /* result for a tour with one or more days */
 function tourResultHTML(tr, t) {
@@ -1329,6 +1357,7 @@ function homeInputs(date) {
 async function homeCheck() {
   const slope = Number($("h-slope").value), high = Number($("h-high").value), d = Number($("h-dur").value);
   if ($("h-slope").value === "" || $("h-high").value === "" || slope < 0 || slope > 90 || high < 1 || high > 4810 || !(d > 0) || !$("h-date").value) {
+    $("h-alt").innerHTML = ""; $("h-week").innerHTML = ""; $("h-cond").innerHTML = "Nothing loaded yet.";
     $("h-out").innerHTML = `<div class="verdict"><span class="badge none">Check input</span><div class="advice note">Enter a date, a slope between 0° and 90°, a highest point between 1 and 4,810 m (Alps) and a duration.</div></div>`; return; }
   const date = $("h-date").value, r = evaluateDay(homeInputs(date));
   homeWeekStart = date; drawHomeWeek();
@@ -1420,7 +1449,9 @@ function initMap() {
   map = L.map("map", { zoomControl: false, attributionControl: true }).setView(REGIONS[0].center, REGIONS[0].zoom);
   L.control.zoom({ position: "bottomleft" }).addTo(map);
   layers.topo = L.tileLayer("https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png", { maxZoom: 17, subdomains: "abc", attribution: 'Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, SRTM · Map style © <a href="https://opentopomap.org">OpenTopoMap</a> (CC-BY-SA)' });
-  layers.osm = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' });
+  /* standard map from CARTO: works when the app is opened as a local file (tile.openstreetmap.org blocks requests without a referrer) */
+  layers.osm = L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", { maxZoom: 19, subdomains: "abcd", attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors © <a href="https://carto.com/attributions">CARTO</a>' });
+  layers.sat = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 18, attribution: 'Imagery © Esri, Maxar, Earthstar Geographics' });
   for (const l of Object.values(layers)) { l.on("tileerror", () => { if (++tileErrors === 4) { $("t-note").hidden = false; $("t-note").textContent = "Map tiles could not load. Open this file in a normal browser with internet (Chrome, Safari, Firefox). Routes and checks still work."; } }); l.on("tileload", () => { tileErrors = 0; $("t-note").hidden = true; }); }
   layers.topo.addTo(map);
   map.on("click", e => { if (state.editing) addPoint([e.latlng.lat, e.latlng.lng]); });
@@ -1622,14 +1653,15 @@ function renderDetail() {
    ${r.days ? `<div class="daytable">${r.days.map((d, i) => `<div><b>${multi ? "Day " + (i + 1) : "Time"}</b><span>↑ ${dur(d.upH)} up</span><span>${d.downH > .05 ? "↓ " + dur(d.downH) + (t.sport === "ski" ? " skiing down" : " down") : multi && i === 0 ? "night in the hut" : "–"}</span></div>`).join("")}</div>` : ""}
    <div class="elev"><svg viewBox="0 0 380 120" preserveAspectRatio="none">${elevSVG(r)}</svg></div>
    <p class="note">${r.snapped ? "Route follows paths on the map." : "Offline: straight lines between the points. Online, the route follows real paths."} ${r.back ? "Includes the way back down the same way." : t.oneWay ? "One way (traverse) – the way down is part of the route." : ""}</p>
-   ${r.spots && r.spots.length ? `<h4>Steep spots on the route</h4><div class="spots">${r.spots.map((s, k) => { const st = spotState(t, s); return `<button class="spotrow" data-spot="${k}"><i class="spot ${st.cls}">${s.slope}°</i><span>${s.aspect || "aspect ?"} · ${s.ele != null ? fmt(s.ele) + " m" : "–"}<br><span class="note">${st.text}</span></span></button>`; }).join("")}</div>
-   <p class="note">Red = 30° or steeper in an aspect the bulletin lists as critical for the chosen date.</p>` : ""}
-   ${ins.map((d, i) => `<div class="dayin">${multi ? `<div class="note" style="margin-top:10px"><b style="color:var(--ink)">Day ${i + 1}</b> ${i === 0 ? "· up to the hut" : "· summit and way down"}</div>` : ""}
+   ${r.spots && r.spots.length ? `<details class="box"><summary><b>Steep spots on the route</b> <span class="note">· ${r.spots.length} · tap to open</span></summary><div class="spots">${r.spots.map((s, k) => { const st = spotState(t, s); return `<button class="spotrow" data-spot="${k}"><i class="spot ${st.cls}">${s.slope}°</i><span>${s.aspect || "aspect ?"} · ${s.ele != null ? fmt(s.ele) + " m" : "–"}<br><span class="note">${st.text}</span></span></button>`; }).join("")}</div>
+   <p class="note">Red = 30° or steeper in an aspect the bulletin lists as critical for the chosen date.</p></details>` : ""}
+   <details class="box"><summary><b>Height, slope and aspect</b> <span class="note">· ${ins.map(d => (d.slope ?? "?") + "°").join(" / ")} · tap to change</span></summary>
+${ins.map((d, i) => `<div class="dayin">${multi ? `<div class="note" style="margin-top:10px"><b style="color:var(--ink)">Day ${i + 1}</b> ${i === 0 ? "· up to the hut" : "· summit and way down"}</div>` : ""}
     <div class="three">
      <div><label for="d-high-${i}">Highest (m)</label><input id="d-high-${i}" type="number" value="${d.highest || ""}"></div>
      <div><label for="d-slope-${i}">Steepest (°)</label><input id="d-slope-${i}" type="number" min="0" max="90" value="${d.slope ?? ""}"></div>
      <div><label for="d-asp-${i}">Aspect</label><select id="d-asp-${i}">${aspOpts(d.aspect)}</select></div></div></div>`).join("")}
-   <p class="note" style="margin-top:6px">Slope and aspect from the ${esc(r.slopeSource || "–")}.</p>
+   <p class="note" style="margin-top:6px">Slope and aspect from the ${esc(r.slopeSource || "–")}.</p></details>
    <div class="two">
     <div><label for="d-date">${multi ? "Start date" : "Date"}</label><input id="d-date" type="date" value="${t.date}"></div>
     <div><label for="d-sport">Sport</label><select id="d-sport"><option value="ski"${t.sport === "ski" ? " selected" : ""}>Ski tour</option><option value="hike"${t.sport === "hike" ? " selected" : ""}>Hike</option></select></div></div>
@@ -1653,16 +1685,16 @@ function renderDetail() {
    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn" id="d-save" ${r.coords.length > 1 ? "" : "disabled"}>Save (also offline)</button><button class="btn" id="d-done" ${r.coords.length > 1 ? "" : "disabled"}>Mark as done</button></div>
    <p class="note" id="d-msg"></p>`;
   $("d-back").onclick = () => { stopEditing(false); state.detail = null; showRegion(false); };
-  $("d-check").onclick = () => runCheck();
+  $("d-check").onclick = async () => { await runCheck(); const o = $("d-out"); if (o) o.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth", block: "nearest" }); };
   $("d-edit").onclick = () => state.editing ? stopEditing(true) : startEditing();
   if ($("d-undo")) { $("d-undo").onclick = () => { t.pts.pop(); if (t.overnight != null && t.overnight >= t.pts.length) { t.overnight = null; t.hut = null; t.hutName = null; } rerouteEdited(); };
     $("d-clear").onclick = () => { t.pts = []; t.overnight = null; t.hut = null; t.hutName = null; rerouteEdited(); }; }
   if ($("d-nohut")) $("d-nohut").onclick = () => { t.overnight = null; t.hut = null; t.hutName = null; rerouteEdited(); };
-  $("d-date").onchange = e => { t.date = e.target.value; drawDetailLine(t); if (t.lastRes) runCheck(); };
+  $("d-date").onchange = e => { t.date = e.target.value; t._weekStart = null; drawDetailLine(t); clearResult(t); };
   $("d-sport").onchange = e => { t.sport = e.target.value; t.dirty = true; ensureRoute(t).then(() => { if (state.detail === t) renderDetail(); }); };
   if ($("d-name")) $("d-name").oninput = e => { t.name = e.target.value; };
   ins.forEach((d, i) => ["high", "slope", "asp"].forEach(k => $(`d-${k}-${i}`).onchange = e => {
-    t.overrides = t.overrides || {}; t.overrides[i] = t.overrides[i] || {};
+    clearResult(t); t.overrides = t.overrides || {}; t.overrides[i] = t.overrides[i] || {};
     t.overrides[i][k === "high" ? "high" : k === "slope" ? "slope" : "aspect"] = k === "asp" ? (e.target.value || null) : e.target.value === "" ? undefined : Number(e.target.value); }));
   document.querySelectorAll("[data-spot]").forEach(b => b.onclick = () => { const s = r.spots[+b.dataset.spot]; map.flyTo([s.lat, s.lon], 15, { duration: .6 }); });
   $("d-cl").addEventListener("toggle", e => { t.clOpen = e.target.open; });
@@ -1676,6 +1708,7 @@ function renderDetail() {
   $("d-remind").onchange = e => { t.remind = e.target.checked; if (t.remind) { if (!t.lastRes) runCheck(); saveTour(false, "Reminder set. The tour is saved to your profile."); } else persistIfSaved(t); };
   $("d-save").onclick = () => saveTour(false); $("d-done").onclick = () => saveTour(true);
   if (t.lastCheck) { $("d-out").innerHTML = t.lastCheck; renderWeek(); }
+  else $("d-out").innerHTML = `<div class="verdict"><span class="badge none">Not checked yet</span><div class="advice note">Pick a date and click “Check tour”.</div></div>`;
 }
 function renderWeek() {
   const t = state.detail;
@@ -1687,6 +1720,14 @@ function renderWeek() {
   drawDWeek();
 }
 const regionOf = t => t.region || (nearestRegion(t.route.coords[0][0], t.route.coords[0][1]) || {}).name || "outside";
+/* inputs changed: hide the old result until the user clicks "Check tour" again */
+function clearResult(t) {
+  if (!t.lastCheck && !t.lastRes) return;
+  t.lastCheck = null; t.lastRes = null; t.result = null;
+  if ($("d-week")) $("d-week").innerHTML = "";
+  if ($("d-alt")) $("d-alt").innerHTML = "";
+  if ($("d-out")) $("d-out").innerHTML = `<div class="verdict"><span class="badge none">Not checked yet</span><div class="advice note">Click “Check tour” to see the result.</div></div>`;
+}
 async function runCheck() {
   const t = state.detail; if (!t || !t.route.coords.length) return;
   if ($("d-date")) t.date = $("d-date").value;
@@ -1826,11 +1867,55 @@ function openShared(code) {
   } catch (e) { history.replaceState(null, "", "#home"); show(); }
 }
 
+/* ---------- bottom sheet / side panel: drag the handle to make it bigger or smaller ---------- */
+(function sheetDrag() {
+  const sh = $("sheet"), grab = sh.querySelector(".grab");
+  const mobile = () => matchMedia("(max-width:900px)").matches;
+  const TOP = 78, BOTTOM = 100, MIN = 72;
+  // when the app switches between small/normal, forget the dragged size
+  new MutationObserver(ms => { for (const m of ms) if (/\bsmall\b/.test(m.oldValue || "") !== sh.classList.contains("small")) { sh.style.height = ""; sh.style.top = ""; } })
+    .observe(sh, { attributes: true, attributeFilter: ["class"], attributeOldValue: true });
+  let start = null;
+  grab.addEventListener("pointerdown", e => {
+    grab.setPointerCapture(e.pointerId); sh.classList.add("dragging");
+    const r = sh.getBoundingClientRect();
+    start = { y: e.clientY, h: r.height, top: r.top, moved: false };
+  });
+  grab.addEventListener("pointermove", e => {
+    if (!start) return;
+    const dy = e.clientY - start.y; if (Math.abs(dy) > 4) start.moved = true;
+    if (mobile()) { const h = Math.min(innerHeight * .9, Math.max(MIN + 90, start.h - dy)); sh.style.height = h + "px"; }
+    else { const top = Math.min(innerHeight - BOTTOM - MIN, Math.max(TOP, start.top + dy)); sh.style.top = top + "px"; }
+  });
+  const end = () => {
+    if (!start) return; sh.classList.remove("dragging");
+    if (!start.moved) { // a tap: collapse or open again
+      const small = mobile() ? sh.getBoundingClientRect().height < 200 : sh.getBoundingClientRect().top > innerHeight - BOTTOM - MIN - 20;
+      if (mobile()) sh.style.height = small ? "52vh" : (MIN + 90) + "px"; else sh.style.top = small ? TOP + "px" : (innerHeight - BOTTOM - MIN) + "px";
+    } else if (mobile()) { // snap: small, middle, big
+      const h = sh.getBoundingClientRect().height, snaps = [MIN + 90, innerHeight * .52, innerHeight * .9];
+      sh.style.height = snaps.reduce((a, b) => Math.abs(b - h) < Math.abs(a - h) ? b : a) + "px";
+    }
+    start = null;
+  };
+  grab.addEventListener("pointerup", end); grab.addEventListener("pointercancel", end);
+  grab.setAttribute("role", "button"); grab.setAttribute("tabindex", "0"); grab.setAttribute("aria-label", "Drag to resize the tour panel, or tap to fold it");
+  grab.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); start = { y: 0, moved: false }; end(); } });
+})();
+
 /* ---------- routing between views ---------- */
 function show() {
   if (location.hash.startsWith("#share=")) return openShared(location.hash.slice(7));
   const v = ["home", "tours", "profile"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "home";
-  for (const id of ["home", "tours", "profile"]) $("v-" + id).hidden = id !== v;
+  const order = ["home", "tours", "profile"], prev = show.last;
+  for (const id of order) $("v-" + id).hidden = id !== v;
+  if (prev && prev !== v) {
+    const el = $("v-" + v);
+    el.classList.remove("enter-left", "enter-right"); void el.offsetWidth;
+    el.classList.add(order.indexOf(v) > order.indexOf(prev) ? "enter-right" : "enter-left");
+    el.addEventListener("animationend", () => { el.classList.remove("enter-left", "enter-right"); if (v === "tours" && map) map.invalidateSize(); }, { once: true });
+  }
+  show.last = v;
   document.querySelectorAll(".tabbar a").forEach(a => a.dataset.v === v ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
   if (v === "tours") setTimeout(initMap, 0);
   if (v === "profile") renderProfile();
