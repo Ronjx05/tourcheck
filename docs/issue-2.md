@@ -1,6 +1,6 @@
 # Issue #2: Impossible inputs give "Go"
 
-**Linked criterion:** input validity (risk scenario from the Session 4 verification suite) · related to AC-01
+**Linked criterion:** input validity (risk scenario from the Session 4 verification suite) · related to AC-01 · led to the new acceptance criterion **AC-03**
 **Found by:** Robot Framework, `tests/verification_suite.robot` (TC-08 to TC-11), Session 4, 07.12.2026
 **Severity:** high – a wrong "Go" is the most costly failure of TourCheck
 
@@ -23,3 +23,6 @@ The web prototype already rejects −1°, 91° and 0 m on the Home page, but als
 
 ## Proposed change
 Validate both inputs in `check_tour` and on the web prototype's Home page, and return "Invalid input" with a reason. Keep TC-08 to TC-11 as regression tests.
+
+## Result
+Fixed in commit `5b3ed66` (AC-03). Tests unchanged; GitHub Actions: before 18 of 22 ([run 47820302456](https://github.com/Ronjx05/tourcheck/actions/runs/47820302456)), after 22 of 22 ([run 47820506962](https://github.com/Ronjx05/tourcheck/actions/runs/47820506962)). Boundary regression checks added in `50ca51d` (27 of 27).

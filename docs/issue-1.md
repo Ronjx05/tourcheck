@@ -1,7 +1,8 @@
 # Issue #1 – Missing bulletin is treated as level 1 and shows "Go"
 
 **Linked criterion:** AC-02 (no bulletin → "Cannot be verified", never "Go")
-**Found by:** Robot Framework run on tag `v1` (GitHub Actions run: <link>)
+**Found by:** local Robot Framework run on tag `v1` (commit ba6a16a), 07.12.2026: 9 of 11 tests pass, the 2 AC-02 tests fail.
+**Note:** `v1` and the fix (74c2a7a, merge fd3d0bc) are in our local repository. GitHub Actions was added later, so there is no Actions run for this issue. On GitHub the AC-02 tests pass in every run.
 
 ## Steps to reproduce
 1. Start the app on tag `v1`.
