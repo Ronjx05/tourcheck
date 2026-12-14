@@ -862,6 +862,14 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
 .sheet-bar b{font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sheet.folded .sheet-bar{opacity:1;pointer-events:auto}
 .sheet.folded .scroll{overflow:hidden;pointer-events:none}
+
+/* clear input errors */
+.badge.warn{background:rgba(255,193,77,.16);color:#ffc14d}
+.inerr{border:1px solid rgba(255,193,77,.55);background:rgba(255,193,77,.06);border-radius:16px;padding:14px 16px;animation:fold .25s ease}
+.inerr .advice{font-size:16px}
+.errlist{margin:10px 0 0;padding-left:20px;font-size:15.5px;line-height:1.45}
+.errlist li{margin:4px 0}
+input.bad,select.bad{border-color:#ef6a5f!important;box-shadow:0 0 0 2px rgba(239,106,95,.35)!important}
 </style></head>
 <body>
 <nav class="tabbar" aria-label="Main">
@@ -1395,11 +1403,29 @@ function homeInputs(date) {
   return { region: $("h-region").value.replace(" (no data)", ""), date, slope: Number($("h-slope").value), highest: Number($("h-high").value), durationH: d,
     downH: down, upH: down == null ? null : d - down, aspect: $("h-aspect").value || null, sport: homeSport };
 }
+/* clear, specific input errors: which field, what was entered, what is allowed */
+function inputProblems(slope, high, slopeRaw, highRaw) {
+  const p = [], deg = v => String(v).replace("-", "−") + "°", m = v => Number(v).toLocaleString("en-GB") + " m";
+  if (slopeRaw === "" ) p.push({ f: "slope", msg: "Steepest slope is missing – enter a value from 0° to 90°." });
+  else if (slope < 0) p.push({ f: "slope", msg: `Steepest slope ${deg(slope)} is not possible – a slope cannot be below 0°.` });
+  else if (slope > 90) p.push({ f: "slope", msg: `Steepest slope ${deg(slope)} is not possible – 90° is a vertical wall.` });
+  if (highRaw === "") p.push({ f: "high", msg: "Highest point is missing – enter a value from 1 to 4,810 m." });
+  else if (high < 1) p.push({ f: "high", msg: `Highest point ${m(high)} is not possible – it must be at least 1 m.` });
+  else if (high > 4810) p.push({ f: "high", msg: `Highest point ${m(high)} is too high – Mont Blanc (4,810 m) is the highest summit in the Alps.` });
+  return p;
+}
+function inputErrorHTML(list) {
+  return `<div class="inerr" role="alert"><div class="verdict"><span class="badge warn">Check input</span><div class="advice"><b>Please correct ${list.length > 1 ? "these values" : "this value"}:</b></div></div><ul class="errlist">${list.map(x => `<li>${esc(x.msg)}</li>`).join("")}</ul></div>`;
+}
 async function homeCheck() {
   const slope = Number($("h-slope").value), high = Number($("h-high").value), d = Number($("h-dur").value);
-  if ($("h-slope").value === "" || $("h-high").value === "" || slope < 0 || slope > 90 || high < 1 || high > 4810 || !(d > 0) || !$("h-date").value) {
+  const probs = inputProblems(slope, high, $("h-slope").value, $("h-high").value);
+  if (!(d > 0)) probs.push({ f: "dur", msg: "Total time is missing – enter how many hours the tour takes." });
+  if (!$("h-date").value) probs.push({ f: "date", msg: "Date is missing – choose a date." });
+  ["slope", "high", "dur", "date"].forEach(f => { const el = $("h-" + f); if (el) { const bad = probs.some(x => x.f === f); el.classList.toggle("bad", bad); bad ? el.setAttribute("aria-invalid", "true") : el.removeAttribute("aria-invalid"); } });
+  if (probs.length) {
     $("h-alt").innerHTML = ""; $("h-week").innerHTML = ""; $("h-cond").innerHTML = "Nothing loaded yet.";
-    $("h-out").innerHTML = `<div class="verdict"><span class="badge none">Check input</span><div class="advice note">Enter a date, a slope between 0° and 90°, a highest point between 1 and 4,810 m (Alps) and a duration.</div></div>`; return; }
+    $("h-out").innerHTML = inputErrorHTML(probs); return; }
   const date = $("h-date").value, r = evaluateDay(homeInputs(date));
   homeWeekStart = date; drawHomeWeek();
   $("h-out").innerHTML = decisionHTML(r, { cond: conditionsHTML(r) });
@@ -1772,8 +1798,16 @@ function clearResult(t) {
 async function runCheck() {
   const t = state.detail; if (!t || !t.route.coords.length) return;
   if ($("d-date")) t.date = $("d-date").value;
-  const bad = dayInputs(t).find(d => d.slope < 0 || d.slope > 90 || d.highest < 1 || d.highest > 4810);
-  if (bad) { $("d-out").innerHTML = `<div class="verdict"><span class="badge none">Check input</span><div class="advice note">Slope must be 0–90° and the highest point 1–4,810 m (Alps).</div></div>`; return; }
+  const days = dayInputs(t), probs = [];
+  days.forEach((d, i) => {
+    const p = inputProblems(d.slope, d.highest, d.slope == null ? "" : String(d.slope), d.highest == null ? "" : String(d.highest));
+    p.forEach(x => probs.push({ ...x, msg: (days.length > 1 ? `Day ${i + 1}: ` : "") + x.msg }));
+    [["slope", "slope"], ["high", "high"]].forEach(([k, f]) => { const el = $(`d-${k}-${i}`); if (el) { const b = p.some(x => x.f === f); el.classList.toggle("bad", b); b ? el.setAttribute("aria-invalid", "true") : el.removeAttribute("aria-invalid"); } });
+  });
+  if (probs.length) {
+    $("d-out").innerHTML = inputErrorHTML(probs);
+    const box = $("d-slope-0") && $("d-slope-0").closest("details"); if (box) box.open = true;
+    return; }
   const tr = evaluateTour({ region: regionOf(t), date: t.date, sport: t.sport, days: dayInputs(t) });
   t.result = tr.overall; t.lastRes = tr;
   t.lastCheck = tourResultHTML(tr, t) + `<details style="margin-top:10px"><summary class="note">Conditions used (simulated)</summary><div style="margin-top:8px">${tr.days.map((r, i) => (tr.days.length > 1 ? `<p class="note">Day ${i + 1} · ${shortDay(r.date)}</p>` : "") + conditionsHTML(r)).join("")}</div></details>`;
