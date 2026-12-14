@@ -14,6 +14,6 @@ The rule engine (`app/rules.py`) and the Robot Framework tests have their own hi
 | `9fbbf9d` | Standard map from Esri instead of CARTO | CARTO tiles now need an API key (only a watermark was shown) |
 | `7b83da0` | Sliding highlight in the tab bar; folded panel slides to the screen edge | Team feedback on the navigation |
 | `ef5f9b0` | Clear input errors: highlighted box naming each wrong value and the allowed range; wrong field outlined in red | Feedback (Sarah): the "Check input" message was too small |
-| this commit | Source files in `web/src/`, `web/build.py`, build check in GitHub Actions | Reproducibility: another team can rebuild and review the app |
+| `8887a23` | Source files in `web/src/`, `web/build.py`, build check in GitHub Actions | Reproducibility: another team can rebuild and review the app |
 
 Rules, tests and sample data were not changed by any of the web prototype changes after `50ca51d`; all 27 Robot Framework tests pass on every commit listed here.
