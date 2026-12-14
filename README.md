@@ -98,6 +98,29 @@ docs/course/            group hand-ins: Lecture 4 traceability matrix, Lecture 5
 web/tourcheck-app.html  clickable web prototype (map, tours, hourly check)
 ```
 
+
+## Web prototype: source code and build
+
+The web prototype is one self-contained file, `web/tourcheck-app.html`, so it opens with a double click and works without a server.
+It is built from the source files in `web/src/`:
+
+| File | Content |
+|---|---|
+| `web/src/logic.js` | Decision rules (R-01, R-01b, W-01, W-02, AC-02, AC-03), time window, turnaround time |
+| `web/src/tours.js` | Example tours and simulated bulletins and weather |
+| `web/src/app.js` | Pages (Home, Tours, Profile), map, result panel, input checks |
+| `web/src/style.css`, `web/src/body.html` | Layout and page structure |
+| `web/src/vendor/leaflet/` | Leaflet 1.9.4 map library (BSD-2-Clause licence) |
+
+To rebuild the app after a change:
+
+```bash
+python web/build.py
+```
+
+GitHub Actions runs the same command on every push and fails if `web/tourcheck-app.html` does not match its sources.
+All changes to the web prototype are listed with their commits in `docs/web-changelog.md`.
+
 ## Versions
 
 | Version | What it is |

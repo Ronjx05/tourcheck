@@ -15,6 +15,10 @@ jobs:
           python-version: "3.12"
       - name: Install Robot Framework
         run: pip install -r requirements.txt
+      - name: Check that the web app is built from web/src
+        run: |
+          python web/build.py
+          git diff --exit-code web/tourcheck-app.html
       - name: Run all Robot Framework suites
         run: robot --outputdir results tests
       - name: Keep test report

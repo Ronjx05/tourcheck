@@ -1,0 +1,74 @@
+<nav class="tabbar" aria-label="Main">
+  <a href="#home" data-v="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</a>
+  <a href="#tours" data-v="tours"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="5" r="2.2"/><circle cx="18" cy="19" r="2.2"/><path d="M8 5h7a3.5 3.5 0 0 1 0 7H9a3.5 3.5 0 0 0 0 7h7"/></svg>Tours</a>
+  <a href="#profile" data-v="profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>Profile</a>
+</nav>
+
+<!-- HOME / quick check -->
+<section class="view" id="v-home">
+ <div class="page">
+  <h1>Home</h1>
+  <p class="lead">Quick check for a route you already have: is it a Go, and at what time?</p>
+  <div id="h-remind"></div>
+  <div class="cols">
+   <div class="panel">
+    <div class="seg" role="group" aria-label="Sport"><button data-sport="ski" aria-pressed="true">Ski tour</button><button data-sport="hike" aria-pressed="false">Hike</button></div>
+    <label for="h-region">Region</label>
+    <select id="h-region"></select>
+    <label for="h-date">Date</label><input id="h-date" type="date">
+    <div class="two">
+     <div><label for="h-slope">Steepest slope (°)</label><input id="h-slope" type="number" min="0" max="90" inputmode="numeric"></div>
+     <div><label for="h-high">Highest point (m)</label><input id="h-high" type="number" min="0" max="5000" step="10" inputmode="numeric"></div>
+    </div>
+    <div class="two">
+     <div><label for="h-aspect">Aspect of steepest slope</label><select id="h-aspect"><option value="">unknown</option><option>N</option><option>NE</option><option>E</option><option>SE</option><option>S</option><option>SW</option><option>W</option><option>NW</option></select></div>
+     <div><label for="h-dur">Total time (h)</label><input id="h-dur" type="number" min="0.5" max="14" step="0.5" inputmode="decimal"></div>
+    </div>
+    <label for="h-down">Of which the way down (h)</label><input id="h-down" type="number" min="0" max="10" step="0.25" inputmode="decimal">
+    <p class="note" style="margin:4px 0 0">On skis the way down is much faster than the way up.</p>
+    <label>Test days</label>
+    <div class="chips" id="h-days"></div>
+    <div style="display:flex;gap:8px;margin-top:16px"><button class="btn lime" id="h-check" style="flex:1">Check tour</button><button class="btn" id="h-reset">Reset example</button></div>
+   </div>
+   <div>
+    <div class="panel" aria-live="polite"><h2>Result</h2><div id="h-week"></div><div id="h-out"><div class="verdict"><span class="badge none">Not checked yet</span><div class="advice note">Enter your route and click “Check tour”.</div></div></div><div id="h-alt"></div></div>
+    <div id="h-cond" hidden></div>
+   </div>
+  </div>
+  <p class="note" style="margin-top:18px">Student prototype. Avalanche bulletins and weather are simulated; 12–14 Dec 2026 are the fixed test days for our acceptance criteria. Not for real tour decisions.</p>
+ </div>
+</section>
+
+<!-- TOURS / map -->
+<section class="view" id="v-tours" hidden>
+ <div id="map" aria-label="Map"></div>
+ <div class="topbar">
+  <div class="glass"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><select id="t-region" aria-label="Area"></select></div>
+  <div class="glass"><select id="t-sport" aria-label="Sport"><option value="all">All sports</option><option value="ski">Ski tours</option><option value="hike">Hikes</option><option value="multi">2-day tours</option></select></div>
+  <div class="glass"><label class="hutsw"><input type="checkbox" id="t-huts" checked> Huts</label></div>
+  <div class="glass"><select id="t-layer" aria-label="Map style"><option value="topo">Topo map</option><option value="osm">Standard map</option><option value="sat">Satellite</option></select></div>
+  <button class="btn orange planbtn" id="t-plan">＋ Plan</button>
+ </div>
+ <div class="hint" id="t-hint" hidden></div>
+ <div class="mapnote" id="t-note" hidden></div>
+ <aside class="sheet" id="sheet" aria-label="Tours"><div class="grab"></div><div class="scroll" id="sheet-body"></div></aside>
+</section>
+
+<!-- PROFILE -->
+<section class="view" id="v-profile" hidden>
+ <div class="page">
+  <div class="avatar" id="p-avatar">R</div>
+  <div class="pname" id="p-name-show">Ronja</div>
+  <div class="chips"><span class="chip">Ski touring</span><span class="chip">Hiking</span></div>
+  <label for="p-name" style="max-width:320px">Name</label><input id="p-name" style="max-width:320px">
+  <div class="ptiles">
+   <div><b id="p-saved">0</b><small>Saved tours</small></div>
+   <div><b id="p-done">0</b><small>Completed tours</small></div>
+   <div><b id="p-km">0</b><small>Kilometres done</small></div>
+   <div><b id="p-up">0</b><small>Metres uphill</small></div>
+  </div>
+  <div class="ptabs" role="group"><button id="p-tab-done" aria-pressed="true">Recent activity</button><button id="p-tab-saved" aria-pressed="false">Saved tours</button><button id="p-tab-remind" aria-pressed="false">Reminders</button></div>
+  <div class="plist" id="p-list"></div>
+  <p class="note" style="margin-top:16px">Saved in this browser only. Saved tours keep their route, check result and checklist, so you can open them without internet (the map background needs internet).</p>
+ </div>
+</section>
