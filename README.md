@@ -125,7 +125,7 @@ All changes to the web prototype are listed with their commits in `docs/web-chan
 
 | Version | What it is |
 |---|---|
-| `v2.0-demo` (commit `8887a23`) | **Demo version for 16.12.2026** – AC-01, AC-02 and AC-03 pass (27/27 tests); clearer web prototype |
+| `v2.0-demo` (tagged commit) | **Demo version for 16.12.2026** – AC-01, AC-02 and AC-03 pass (27/27 tests); clearer web prototype |
 | commit `50ca51d` | Fallback: the verified change (Issue #2) with boundary regression checks, 27/27 tests, before the web prototype improvements |
 | commit `0fae4a1` | Before the change: verification suite added, 4 of 22 tests fail (Issue #2) |
 | `v1` (local history) | First generated version with Issue #1 – see `docs/evidence-record.md` |
