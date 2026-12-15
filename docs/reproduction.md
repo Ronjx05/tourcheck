@@ -1,6 +1,6 @@
 # Reproduction by a second team member
 
-Steps: README sections "Setup" and "Reproduce the verified change", on the person's own computer.
+Steps: README sections "Setup" and "Reproduce the verified change", in a fresh environment (new clone, new virtual environment), not on the computer where the code was written.
 
 | Who | Date | Computer / Python | 0fae4a1 | 5b3ed66 | 50ca51d | v2.0-demo | Web prototype cases (README) |
 |---|---|---|---|---|---|---|---|
