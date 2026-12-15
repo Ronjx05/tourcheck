@@ -22,4 +22,4 @@ After clicking **Check tour**, say: (1) the result, (2) the avalanche level, (3)
 | 2 | | | | |
 | 3 | | | | |
 
-Conducted by: Sarah Gehring · Date: · Q-01 met: yes / no
+**Status (15.12.2026): defined, not yet run.** Team members cannot take part because they already know the app. Running this test with three first-time users is a next step (see slide 10).
